@@ -704,12 +704,54 @@
             <button class="cic-dash-card" type="button" data-alerts-open="1"><strong>Owner Alerts <span id="cicOwnerAlertCount" class="cic-alert-count" hidden>0</span></strong><span>Open order, stock, expiry and security alerts.</span></button>
           </div>
           <p class="cic-dash-note">This workspace is visible only after the approved owner account is verified. Customers do not receive these owner tools.</p></section>
+          <section class="cic-dash-section"><h2>Owner business tools</h2>
+          <div class="cic-dash-grid">
+            <button class="cic-dash-card" type="button" data-business-tool="reviews"><strong>Feedbacks</strong><span>Open the secure customer reviews and feedback workspace.</span></button>
+            <button class="cic-dash-card" type="button" data-business-tool="media"><strong>Social Media</strong><span>Manage the owner media library and social content drafts.</span></button>
+            <button class="cic-dash-card" type="button" data-business-tool="media"><strong>Media Clips</strong><span>Open the media library for product photos, reels and clips.</span></button>
+            <button class="cic-dash-card" type="button" data-business-tool="scratch"><strong>Scratch Cards</strong><span>Open scratch campaign and reward management.</span></button>
+            <button class="cic-dash-card" type="button" data-business-tool="loyalty"><strong>Loyalty</strong><span>Open Island Star Club and loyalty management.</span></button>
+            <button class="cic-dash-card" type="button" data-business-tool="certificates"><strong>Certificates</strong><span>Open the protected Certificates and Product QR workspace.</span></button>
+          </div>
+          <p class="cic-dash-note">Social publishing and customer rewards remain subject to their connected live services; this menu does not create sample records.</p></section>
           <div class="cic-dash-footer"><p>Verified owner access · CRAVE ISLAND CEYLON</p><button class="cic-dash-action" type="button" id="cicDashClose">Back to shop</button></div>
         </div>`;
       document.body.appendChild(dashboard);
       // Make the phone/browser Back action close the owner dashboard instead of leaving the app.
       try{history.pushState({cicOwnerDashboard:true},'','#owner-admin');}catch(_){}
       dashboard.addEventListener("click",async e=>{
+        const businessCard=e.target.closest("[data-business-tool]");
+        if(businessCard){
+          const kind=businessCard.getAttribute("data-business-tool");
+          dashboard.style.display="none";
+          try{history.pushState({cicOwnerDashboard:true,cicOwnerTool:true},"","#owner-business-tool");}catch(_){}
+          if(kind==="certificates"){
+            if(typeof window.openModal==="function")window.openModal("controlRoomModal");
+            addOwnerMenuReturnButton(dashboard);
+            if(typeof window.cicOpenOwnerModule==="function")window.cicOpenOwnerModule("passports");
+            else {dashboard.style.display="block";status("The secure Certificates & QR workspace is still loading.",true);}
+            return;
+          }
+          if(typeof window.cicOpenBusinessOps!=="function"){
+            dashboard.style.display="block";
+            if(history.state&&history.state.cicOwnerDashboard)history.back();
+            status("The secure business workspace is still loading. Please reopen Admin in a moment.",true);
+            return;
+          }
+          try{
+            const opened=await window.cicOpenBusinessOps(kind);
+            if(!opened){
+              dashboard.style.display="block";
+              if(history.state&&history.state.cicOwnerDashboard)history.back();
+              status("This owner workspace could not be opened. Your Admin menu is still available.",true);
+            }
+          }catch(_){
+            dashboard.style.display="block";
+            if(history.state&&history.state.cicOwnerDashboard)history.back();
+            status("A connection error prevented this owner workspace from opening.",true);
+          }
+          return;
+        }
         const alertsCard=e.target.closest("[data-alerts-open]");
         if(alertsCard){dashboard.style.display="none";try{history.pushState({cicOwnerDashboard:true,cicOwnerTool:true},"","#owner-alerts");}catch(_){}await openOwnerAlertsPanel();return;}
         const teamCard=e.target.closest("[data-team-open]");
